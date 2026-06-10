@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="theme-color" content="#FBF7F4" />
+<title>나의 만남 기록</title>
+<style>
+  :root{
+    --bg:#FBF7F4;
+    --card:#FFFFFF;
+    --ink:#2B2330;
+    --sub:#8C8294;
+    --line:#EFE7E2;
+    --accent:#C0466A;
+    --accent-soft:#FBEAEF;
+    --accent-ink:#9A2E4E;
+    --sage:#5E8B7E;
+    --warn:#C98A2B;
+    --shadow:0 6px 24px rgba(120,80,90,.10);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Pretendard','Apple SD Gothic Neo',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Malgun Gothic',sans-serif;
+    background:var(--bg);color:var(--ink);
+    line-height:1.55;-webkit-font-smoothing:antialiased;
+  }
+  .app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);position:relative;padding-bottom:84px;}
+  /* Header */
+  .top{position:sticky;top:0;z-index:20;background:rgba(251,247,244,.92);backdrop-filter:blur(10px);
+       padding:18px 20px 12px;border-bottom:1px solid var(--line);}
+  .top h1{margin:0;font-size:21px;letter-spacing:-.4px;}
+  .top p{margin:3px 0 0;font-size:12.5px;color:var(--sub);}
+  /* Sections */
+  .view{display:none;padding:16px 16px 0;}
+  .view.active{display:block;animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  /* Person cards */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px;
+        box-shadow:var(--shadow);cursor:pointer;transition:transform .12s ease;}
+  .card:active{transform:scale(.985);}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .card-name{font-size:17px;font-weight:700;letter-spacing:-.3px;}
+  .card-meta{font-size:12.5px;color:var(--sub);margin-top:2px;}
+  .card-sum{font-size:13.5px;color:#5b5360;margin-top:10px;}
+  .badge{font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:999px;white-space:nowrap;}
+  .b-hi{background:var(--accent-soft);color:var(--accent-ink);}
+  .b-mid{background:#F1F3F1;color:var(--sage);}
+  .b-low{background:#F3F0F4;color:var(--sub);}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .chip{font-size:11.5px;background:#F7F2F4;color:#79707f;padding:4px 9px;border-radius:8px;}
+  /* Empty */
+  .empty{text-align:center;padding:48px 24px;color:var(--sub);}
+  .empty .emoji{font-size:40px;}
+  .empty h3{color:var(--ink);margin:14px 0 6px;font-size:16px;}
+  .empty p{font-size:13.5px;margin:0;}
+  /* Buttons */
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:none;
+       padding:15px;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit;}
+  .btn-primary{background:var(--accent);color:#fff;box-shadow:0 6px 18px rgba(192,70,106,.32);}
+  .btn-primary:active{transform:translateY(1px);}
+  .btn-ghost{background:#fff;color:var(--accent-ink);border:1px solid var(--line);}
+  .btn-soft{background:var(--accent-soft);color:var(--accent-ink);}
+  .btn-sm{padding:11px;font-size:13.5px;border-radius:11px;}
+  /* Bottom nav */
+  .nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;
+       display:flex;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-top:1px solid var(--line);z-index:30;}
+  .nav button{flex:1;background:none;border:none;padding:11px 0 calc(11px + env(safe-area-inset-bottom));
+              color:var(--sub);font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;}
+  .nav button .ic{font-size:19px;}
+  .nav button.on{color:var(--accent);}
+  /* FAB */
+  .fab{position:fixed;bottom:calc(78px + env(safe-area-inset-bottom));left:50%;transform:translateX(125px);
+       width:58px;height:58px;border-radius:50%;background:var(--accent);color:#fff;border:none;font-size:28px;
+       box-shadow:0 10px 26px rgba(192,70,106,.45);cursor:pointer;z-index:31;display:flex;align-items:center;justify-content:center;}
+  .fab:active{transform:translateX(125px) scale(.92);}
+  @media(max-width:480px){.fab{transform:translateX(0);right:20px;left:auto;}.fab:active{transform:scale(.92);}}
+  /* Modal / sheet */
+  .sheet{position:fixed;inset:0;z-index:50;display:none;}
+  .sheet.open{display:block;}
+  .sheet .scrim{position:absolute;inset:0;background:rgba(40,28,40,.42);animation:fade .2s;}
+  .sheet .panel{position:absolute;left:50%;transform:translateX(-50%);bottom:0;width:100%;max-width:480px;
+                background:var(--bg);border-radius:22px 22px 0 0;max-height:94vh;display:flex;flex-direction:column;
+                animation:slideup .28s cubic-bezier(.2,.8,.2,1);}
+  @keyframes slideup{from{transform:translate(-50%,100%);}to{transform:translate(-50%,0);}}
+  .sheet-head{display:flex;align-items:center;justify-content:space-between;padding:16px 18px;border-bottom:1px solid var(--line);}
+  .sheet-head h2{margin:0;font-size:16px;}
+  .sheet-head .x{background:none;border:none;font-size:22px;color:var(--sub);cursor:pointer;line-height:1;}
+  .sheet-body{overflow-y:auto;padding:16px 16px 22px;flex:1;-webkit-overflow-scrolling:touch;}
+  /* Chat */
+  .chat{display:flex;flex-direction:column;gap:10px;}
+  .msg{max-width:84%;padding:11px 14px;border-radius:16px;font-size:14px;white-space:pre-wrap;word-break:break-word;}
+  .msg.ai{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:5px;}
+  .msg.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:5px;}
+  .msg.sys{align-self:center;background:#F3EEF1;color:var(--sub);font-size:12px;text-align:center;border-radius:10px;}
+  .typing{align-self:flex-start;color:var(--sub);font-size:13px;padding:6px 4px;}
+  .composer{border-top:1px solid var(--line);padding:10px;display:flex;gap:8px;align-items:flex-end;background:var(--bg);}
+  .composer textarea{flex:1;border:1px solid var(--line);border-radius:14px;padding:11px 13px;font-family:inherit;
+                     font-size:14px;resize:none;max-height:120px;background:#fff;}
+  .composer button{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:none;background:var(--accent);color:#fff;font-size:18px;cursor:pointer;}
+  .composer button:disabled{opacity:.4;}
+  /* Detail */
+  .field{background:#fff;border:1px solid var(--line);border-radius:13px;padding:12px 14px;margin-bottom:9px;}
+  .field .lbl{font-size:11.5px;color:var(--sub);font-weight:700;letter-spacing:.2px;}
+  .field .val{font-size:14.5px;margin-top:3px;white-space:pre-wrap;}
+  .field .val.muted{color:#bcb2bc;font-style:italic;}
+  .group-title{font-size:12px;font-weight:800;color:var(--accent-ink);margin:18px 4px 9px;letter-spacing:.3px;}
+  .detail-hero{background:linear-gradient(135deg,#fff,#FBEAEF);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:6px;box-shadow:var(--shadow);}
+  .detail-hero h2{margin:0;font-size:22px;}
+  .detail-hero .sum{font-size:14px;color:#6a6070;margin-top:8px;}
+  /* Form inputs */
+  .in{width:100%;border:1px solid var(--line);border-radius:11px;padding:11px 12px;font-family:inherit;font-size:14px;background:#fff;margin-top:4px;}
+  textarea.in{resize:vertical;min-height:70px;}
+  label.fl{display:block;font-size:12.5px;color:var(--sub);font-weight:700;margin-top:12px;}
+  /* Settings */
+  .note{background:#F4EFF2;border-radius:14px;padding:14px 15px;font-size:13px;color:#6a6070;line-height:1.6;margin:10px 0;}
+  .note b{color:var(--ink);}
+  .seg{display:flex;gap:6px;margin:10px 0 4px;}
+  .seg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:11px;padding:10px;font-family:inherit;font-size:13px;cursor:pointer;color:var(--sub);}
+  .seg button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);font-weight:700;}
+  .ana-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow);font-size:14px;white-space:pre-wrap;line-height:1.7;margin-top:14px;}
+  a.link{color:var(--accent);}
+  .hint{font-size:11.5px;color:var(--sub);margin-top:6px;}
+  .row2{display:flex;gap:8px;}
+  .row2>*{flex:1;}
+  /* Confirm dialog */
+  .sheet .dialog{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:88%;max-width:360px;
+    background:#fff;border-radius:18px;padding:22px 20px;box-shadow:0 24px 60px rgba(40,28,40,.35);animation:fade .18s;}
+  .dlg-msg{font-size:15px;line-height:1.6;margin-bottom:18px;text-align:center;}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top">
+    <h1 id="topTitle">나의 만남 기록</h1>
+    <p id="topSub">소개팅 · 결정사 · 데이팅 — 기록하고, 패턴을 찾고, 더 잘 만나기</p>
+  </div>
+
+  <!-- 기록 목록 -->
+  <section id="view-home" class="view active"></section>
+
+  <!-- 분석 -->
+  <section id="view-analyze" class="view">
+    <div class="card" style="cursor:default;">
+      <div class="card-name">🔮 새로운 사람, 만나기 전에</div>
+      <div class="card-sum" style="margin-top:8px;">상대에 대한 첫 느낌이나 정보를 적어주세요. 지금까지의 기록을 바탕으로 AI가 “어떤 느낌일 수 있는지”를 분석해줘요.</div>
+      <textarea id="anaInput" class="in" style="margin-top:12px;" placeholder="예) 95년생 ISFJ, 공무원, 카톡은 차분한 편. 사진은 청순한 느낌인데 아직 안 만나봤어."></textarea>
+      <button class="btn btn-primary btn-sm" style="margin-top:10px;" onclick="runAnalysis()">분석해보기</button>
+    </div>
+    <div id="anaResult"></div>
+  </section>
+
+  <!-- 설정 -->
+  <section id="view-settings" class="view">
+    <div class="card" style="cursor:default;">
+      <div class="card-name">🔑 AI 연결 (Claude API 키)</div>
+      <div class="note">AI 정리·분석 기능을 쓰려면 본인의 Claude API 키가 필요해요.
+        <a class="link" href="https://console.anthropic.com/" target="_blank" rel="noopener">console.anthropic.com</a> 에서 발급받을 수 있어요.
+        <br><br>이 키는 <b>이 기기 안에만 저장</b>되고 서버로 보내지지 않아요.</div>
+      <input id="apiKey" class="in" type="password" placeholder="sk-ant-..." autocomplete="off" />
+      <label class="fl">AI 모델</label>
+      <div class="seg" id="modelSeg">
+        <button data-m="claude-opus-4-8" class="on">정확함 (Opus)</button>
+        <button data-m="claude-haiku-4-5">저렴·빠름 (Haiku)</button>
+      </div>
+      <div class="hint">개인 기록용이면 Haiku로도 충분하고 비용이 훨씬 저렴해요.</div>
+      <button class="btn btn-primary btn-sm" style="margin-top:14px;" onclick="saveSettings()">저장</button>
+    </div>
+
+    <div class="card" style="cursor:default;">
+      <div class="card-name">🔒 프라이버시 · 친구와 공유</div>
+      <div class="note">
+        모든 기록은 <b>이 기기(브라우저) 안에만</b> 저장돼요. 어디 서버로도 올라가지 않아요.<br><br>
+        친구에게 써보게 하려면 이 앱 파일을 그대로 공유하면 돼요. <b>친구의 기록은 친구 기기에만</b> 남고, 나에게는 절대 보이지 않아요. 각자 자기 API 키를 넣어 쓰면 돼요.
+      </div>
+    </div>
+
+    <div class="card" style="cursor:default;">
+      <div class="card-name">💾 데이터 관리</div>
+      <div class="row2" style="margin-top:12px;">
+        <button class="btn btn-ghost btn-sm" onclick="exportData()">내보내기(백업)</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('importFile').click()">불러오기</button>
+      </div>
+      <input id="importFile" type="file" accept="application/json" style="display:none" onchange="importData(event)" />
+      <div class="hint">기기를 바꾸거나 데이터를 잃지 않으려면 가끔 백업하세요.</div>
+    </div>
+    <div style="height:20px"></div>
+  </section>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="fab" onclick="openChat()">＋</button>
+
+<!-- Bottom nav -->
+<nav class="nav">
+  <button data-v="home" class="on" onclick="go('home')"><span class="ic">📒</span>기록</button>
+  <button data-v="analyze" onclick="go('analyze')"><span class="ic">🔮</span>분석</button>
+  <button data-v="settings" onclick="go('settings')"><span class="ic">⚙️</span>설정</button>
+</nav>
+
+<!-- Chat sheet -->
+<div class="sheet" id="chatSheet">
+  <div class="scrim" onclick="closeSheet('chatSheet')"></div>
+  <div class="panel">
+    <div class="sheet-head">
+      <h2>AI랑 대화하며 기록하기</h2>
+      <button class="x" onclick="closeSheet('chatSheet')">×</button>
+    </div>
+    <div class="sheet-body" id="chatBody"><div class="chat" id="chatList"></div></div>
+    <div style="padding:0 10px 8px;">
+      <button class="btn btn-soft btn-sm" id="summarizeBtn" onclick="summarizeChat()">✦ 이 대화로 기록 정리하기</button>
+    </div>
+    <div class="composer">
+      <textarea id="chatInput" rows="1" placeholder="편하게 말해보세요…" oninput="autogrow(this)"></textarea>
+      <button id="chatSend" onclick="sendChat()">↑</button>
+    </div>
+  </div>
+</div>
+
+<!-- Detail sheet -->
+<div class="sheet" id="detailSheet">
+  <div class="scrim" onclick="closeSheet('detailSheet')"></div>
+  <div class="panel">
+    <div class="sheet-head">
+      <h2>상세 기록</h2>
+      <button class="x" onclick="closeSheet('detailSheet')">×</button>
+    </div>
+    <div class="sheet-body" id="detailBody"></div>
+  </div>
+</div>
+
+<!-- Manual edit sheet -->
+<div class="sheet" id="editSheet">
+  <div class="scrim" onclick="closeSheet('editSheet')"></div>
+  <div class="panel">
+    <div class="sheet-head">
+      <h2 id="editTitle">기록 편집</h2>
+      <button class="x" onclick="closeSheet('editSheet')">×</button>
+    </div>
+    <div class="sheet-body" id="editBody"></div>
+  </div>
+</div>
+
+<!-- Confirm dialog (같은 사람 확인) -->
+<div class="sheet" id="confirmSheet">
+  <div class="scrim"></div>
+  <div class="dialog">
+    <div class="dlg-msg" id="confirmMsg"></div>
+    <button class="btn btn-primary btn-sm" id="confirmYes">같은 사람</button>
+    <button class="btn btn-ghost btn-sm" id="confirmNo" style="margin-top:8px;">다른 사람</button>
+  </div>
+</div>
+
+<script>
+/* ============== 설정 ============== */
+const API_URL = "https://api.anthropic.com/v1/messages";
+const LS = { people:"dj_people", key:"dj_apikey", model:"dj_model" };
+
+/* 기록 양식 — 라벨/그룹 정의 (여기만 바꾸면 폼·상세·AI가 함께 바뀜) */
+const FIELDS = [
+  ["name","임시 이름 / 구분명","기본"],
+  ["route","만난 경로","기본"],
+  ["age","나이","기본"],
+  ["mbti","MBTI","기본"],
+  ["location","사는 곳","기본"],
+  ["job","직업","기본"],
+  ["metAt","만난 장소","기본"],
+  ["metDate","만난 시기","기본"],
+  ["firstImpression","첫인상","느낌"],
+  ["looks","외모 느낌","느낌"],
+  ["vibe","분위기","느낌"],
+  ["talkStyle","대화 스타일","느낌"],
+  ["chatFeel","카톡 느낌","느낌"],
+  ["goods","좋았던 점","평가"],
+  ["bads","아쉬웠던 점","평가"],
+  ["discomfort","불편했던 지점","평가"],
+  ["notable","특이사항 / 상대 고민","평가"],
+  ["myInterest","내 호감도","감정"],
+  ["theirInterest","상대 관심도","감정"],
+  ["excitement","설렘 여부","감정"],
+  ["comfort","편안함 여부","감정"],
+  ["marriagePotential","결혼 상대로 볼 수 있는지","감정"],
+  ["afterDate","애프터 여부","흐름"],
+  ["contactFlow","이후 연락 흐름","흐름"],
+  ["currentStatus","현재 상태","흐름"],
+  ["memorableQuotes","기억에 남는 말","흐름"],
+  ["summary","한 줄 요약","요약"],
+];
+const GROUPS = ["기본","느낌","평가","감정","흐름","요약"];
+
+/* ============== 상태 ============== */
+let people = load(LS.people, []);
+let apiKey = localStorage.getItem(LS.key) || "";
+let model  = localStorage.getItem(LS.model) || "claude-opus-4-8";
+let chatMessages = [];      // {role, content}
+let editingId = null;
+
+function load(k,def){ try{return JSON.parse(localStorage.getItem(k))||def;}catch(e){return def;} }
+function save(k,v){ localStorage.setItem(k, JSON.stringify(v)); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function esc(s){ return (s||"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c])); }
+function isBlank(v){ return !v || /^확인\s*필요$/.test(v.trim()) || v.trim()===""; }
+
+/* ============== 네비게이션 ============== */
+function go(v){
+  document.querySelectorAll(".view").forEach(s=>s.classList.remove("active"));
+  document.getElementById("view-"+v).classList.add("active");
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on", b.dataset.v===v));
+  document.getElementById("fab").style.display = (v==="home") ? "flex" : "none";
+  const titles={home:["나의 만남 기록","소개팅 · 결정사 · 데이팅 — 기록하고, 패턴을 찾고, 더 잘 만나기"],
+                analyze:["만나기 전 분석","지금까지의 기록으로 다음 만남을 미리 가늠해봐요"],
+                settings:["설정","AI 연결 · 프라이버시 · 백업"]};
+  document.getElementById("topTitle").textContent=titles[v][0];
+  document.getElementById("topSub").textContent=titles[v][1];
+  window.scrollTo(0,0);
+}
+
+/* ============== 홈: 카드 목록 ============== */
+function badgeClass(v){
+  const n = parseInt((v||"").match(/\d+/)?.[0]||"0");
+  if(n>=8) return "b-hi"; if(n>=5) return "b-mid"; return "b-low";
+}
+function renderHome(){
+  const el=document.getElementById("view-home");
+  if(!people.length){
+    el.innerHTML=`<div class="empty"><div class="emoji">🌷</div>
+      <h3>아직 기록이 없어요</h3>
+      <p>오른쪽 아래 ＋ 를 눌러<br>AI와 대화하며 첫 기록을 남겨보세요.</p></div>`;
+    return;
+  }
+  const sorted=[...people].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  el.innerHTML = sorted.map(p=>{
+    const meta=[p.age,p.mbti,p.job].filter(x=>!isBlank(x)).join(" · ");
+    const chips=[p.route,p.location].filter(x=>!isBlank(x)).map(c=>`<span class="chip">${esc(c)}</span>`).join("");
+    const badge = !isBlank(p.myInterest) ? `<span class="badge ${badgeClass(p.myInterest)}">호감 ${esc(p.myInterest)}</span>`:"";
+    return `<div class="card" onclick="openDetail('${p.id}')">
+      <div class="card-top">
+        <div><div class="card-name">${esc(p.name||"이름 미정")}</div>
+        <div class="card-meta">${esc(meta||"정보 미정")}</div></div>
+        ${badge}
+      </div>
+      ${!isBlank(p.summary)?`<div class="card-sum">${esc(p.summary)}</div>`:""}
+      ${chips?`<div class="chips">${chips}</div>`:""}
+    </div>`;
+  }).join("");
+}
+
+/* ============== 상세 보기 ============== */
+function openDetail(id){
+  const p=people.find(x=>x.id===id); if(!p) return;
+  editingId=id;
+  let html=`<div class="detail-hero"><h2>${esc(p.name||"이름 미정")}</h2>
+    ${!isBlank(p.summary)?`<div class="sum">“${esc(p.summary)}”</div>`:""}</div>`;
+  GROUPS.forEach(g=>{
+    const fs=FIELDS.filter(f=>f[2]===g);
+    let inner="";
+    fs.forEach(([k,lbl])=>{
+      const v=p[k];
+      inner+=`<div class="field"><div class="lbl">${lbl}</div>
+        <div class="val ${isBlank(v)?'muted':''}">${isBlank(v)?'확인 필요':esc(v)}</div></div>`;
+    });
+    html+=`<div class="group-title">${g}</div>${inner}`;
+  });
+  html+=`<div class="row2" style="margin-top:18px;">
+    <button class="btn btn-ghost btn-sm" onclick="openEdit('${id}')">✏️ 직접 수정</button>
+    <button class="btn btn-ghost btn-sm" style="color:#b34" onclick="deletePerson('${id}')">삭제</button>
+  </div><div style="height:14px"></div>`;
+  document.getElementById("detailBody").innerHTML=html;
+  openSheet("detailSheet");
+}
+function deletePerson(id){
+  if(!confirm("이 기록을 삭제할까요?")) return;
+  people=people.filter(x=>x.id!==id); save(LS.people,people);
+  closeSheet("detailSheet"); renderHome();
+}
+
+/* ============== 직접 편집 폼 ============== */
+function openEdit(id){
+  const p = id ? people.find(x=>x.id===id) : {};
+  editingId = id || null;
+  document.getElementById("editTitle").textContent = id ? "기록 수정" : "새 기록 직접 입력";
+  let html="";
+  GROUPS.forEach(g=>{
+    html+=`<div class="group-title">${g}</div>`;
+    FIELDS.filter(f=>f[2]===g).forEach(([k,lbl])=>{
+      const long=["goods","bads","discomfort","notable","memorableQuotes","summary","firstImpression"].includes(k);
+      const v=esc(p[k]||"");
+      html+=`<label class="fl">${lbl}</label>`;
+      html+= long ? `<textarea class="in" data-k="${k}">${v}</textarea>`
+                  : `<input class="in" data-k="${k}" value="${v}" />`;
+    });
+  });
+  html+=`<button class="btn btn-primary" style="margin:20px 0;" onclick="saveEdit()">저장</button>`;
+  document.getElementById("editBody").innerHTML=html;
+  closeSheet("detailSheet"); openSheet("editSheet");
+}
+function saveEdit(){
+  const rec = editingId ? people.find(x=>x.id===editingId) : {id:uid(),createdAt:Date.now()};
+  document.querySelectorAll("#editBody [data-k]").forEach(i=>{ rec[i.dataset.k]=i.value.trim(); });
+  if(!editingId){ people.push(rec); }
+  save(LS.people,people); closeSheet("editSheet"); renderHome();
+}
+
+/* ============== 시트 ============== */
+function openSheet(id){ document.getElementById(id).classList.add("open"); document.body.style.overflow="hidden"; }
+function closeSheet(id){ document.getElementById(id).classList.remove("open"); document.body.style.overflow=""; }
+function autogrow(t){ t.style.height="auto"; t.style.height=Math.min(t.scrollHeight,120)+"px"; }
+
+/* ============== 채팅 ============== */
+let chatSystem="";
+function buildChatSystem(){
+  const names=people.map(p=>p.name).filter(n=>!isBlank(n));
+  return `당신은 사용자가 소개팅/데이팅 만남을 돌아보도록 돕는 다정하고 편안한 기록 도우미입니다.
+- 사용자가 만난 사람에 대해 편하게 이야기하게 돕습니다. 판단·비난하지 말고, 관찰 중심으로 공감합니다.
+- 한 번에 1~2개의 자연스러운 질문만 합니다. 절대 심문하듯 몰아붙이지 않습니다.
+- 한 대화에서 여러 사람이 언급될 수 있습니다. 각 사람을 구분해서 들어주세요.
+- 사용자가 말한 이름이 아래 [이미 기록된 사람] 중 누군가와 비슷하면(이름 오타·표기 변형 가능, 예: 임윤서/임유서), 같은 사람인지 자연스럽게 한 번 확인 질문을 합니다.
+- 비어 있는 정보(나이, MBTI, 사는 곳, 직업, 외모 느낌, 대화 스타일, 카톡 느낌, 좋았던 점/아쉬운 점, 설렘·편안함, 결혼 현실성, 애프터 여부, 기억에 남는 말 등)를 부드럽게 채워가도록 유도합니다.
+- 답변은 짧고 따뜻하게. 이모지는 가끔만.
+- 사용자가 충분히 이야기했다 싶으면 "정리 버튼을 눌러 기록으로 남길 수 있어요"라고 가볍게 안내합니다.
+
+[이미 기록된 사람]
+${names.length?names.join(", "):"(아직 없음)"}`;
+}
+
+function openChat(){
+  if(!apiKey){ alert("먼저 설정에서 Claude API 키를 입력해주세요. (직접 입력은 키 없이도 가능해요)"); go("settings"); return; }
+  chatSystem=buildChatSystem();
+  chatMessages=[];
+  document.getElementById("chatList").innerHTML="";
+  addMsg("ai","안녕하세요! 오늘은 어떤 사람 이야기를 남겨볼까요?\n누구를, 어디서 만났는지부터 편하게 말해주세요. 🙂");
+  document.getElementById("chatInput").value="";
+  openSheet("chatSheet");
+  setTimeout(()=>document.getElementById("chatInput").focus(),300);
+}
+function addMsg(role,text){
+  const list=document.getElementById("chatList");
+  const d=document.createElement("div"); d.className="msg "+(role==="user"?"me":role==="ai"?"ai":"sys");
+  d.textContent=text; list.appendChild(d);
+  document.getElementById("chatBody").scrollTop=1e9;
+}
+function showTyping(on){
+  let t=document.getElementById("typing");
+  if(on && !t){ t=document.createElement("div"); t.id="typing"; t.className="typing"; t.textContent="입력 중…";
+    document.getElementById("chatList").appendChild(t); document.getElementById("chatBody").scrollTop=1e9; }
+  if(!on && t) t.remove();
+}
+async function sendChat(){
+  const inp=document.getElementById("chatInput"); const text=inp.value.trim();
+  if(!text) return;
+  addMsg("user",text); chatMessages.push({role:"user",content:text});
+  inp.value=""; autogrow(inp);
+  document.getElementById("chatSend").disabled=true; showTyping(true);
+  try{
+    const reply=await callClaude({system:chatSystem, messages:chatMessages, max_tokens:700});
+    chatMessages.push({role:"assistant",content:reply});
+    showTyping(false); addMsg("ai",reply);
+  }catch(e){ showTyping(false); addMsg("sys","⚠️ "+e.message); }
+  document.getElementById("chatSend").disabled=false;
+}
+
+/* 대화 → 구조화 기록 (여러 명 + 중복 확인) */
+function recordsSchema(){
+  const props={}, req=[];
+  FIELDS.forEach(([k])=>{ props[k]={type:"string"}; req.push(k); });
+  props["_maybeSameAs"]={type:"string"}; req.push("_maybeSameAs");
+  const person={type:"object",properties:props,required:req,additionalProperties:false};
+  return {type:"object",properties:{people:{type:"array",items:person}},required:["people"],additionalProperties:false};
+}
+/* 이름 유사도(오타 잡기용) */
+function lev(a,b){
+  a=a||"";b=b||"";const m=a.length,n=b.length;
+  if(!m)return n; if(!n)return m;
+  const d=Array.from({length:m+1},(_,i)=>{const r=new Array(n+1).fill(0);r[0]=i;return r;});
+  for(let j=0;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){
+    const c=a[i-1]===b[j-1]?0:1;
+    d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);
+  }
+  return d[m][n];
+}
+function normName(s){ return (s||"").replace(/님|씨|\s/g,"").trim(); }
+function findSimilarPerson(name){
+  const n=normName(name); if(n.length<2) return null;
+  for(const p of people){
+    const pn=normName(p.name); if(pn.length<2) continue;
+    if(pn===n) return p;
+    if(Math.abs(pn.length-n.length)<=1 && lev(pn,n)<=1) return p; // 한 글자 차이
+  }
+  return null;
+}
+function mergeInto(target,src){ FIELDS.forEach(([k])=>{ if(!isBlank(src[k])) target[k]=src[k]; }); }
+
+async function summarizeChat(){
+  if(chatMessages.length<1){ alert("먼저 대화를 좀 나눠주세요."); return; }
+  const btn=document.getElementById("summarizeBtn");
+  btn.disabled=true; btn.textContent="정리하는 중…";
+  const convo=chatMessages.map(m=>(m.role==="user"?"나":"도우미")+": "+m.content).join("\n");
+  const existingNames=people.map(p=>p.name).filter(n=>!isBlank(n));
+  const sys=`다음은 사용자가 소개팅/데이팅에서 만난 사람(들)에 대해 나눈 대화입니다. 이를 기록 양식으로 정리하세요.
+규칙:
+- 대화에 여러 사람이 등장하면 사람마다 별도의 기록으로 나눠 정리합니다.
+- 실제로 대화에 나온 정보만 채웁니다. 대화에 없는 항목은 정확히 "확인 필요".
+- 판단·비난 대신 관찰 중심으로 적습니다.
+- 호감도/관심도는 "8/10" 형식, 불명확하면 "확인 필요". 한 줄 요약은 한 문장.
+- _maybeSameAs: 아래 [기존 인물 목록] 중에서 이 사람과 같은 사람으로 보이는 이름이 있으면(이름 오타·표기 변형 포함, 예: 임윤서/임유서) 그 이름을 정확히 그대로 적고, 없으면 빈 문자열 "".
+
+[기존 인물 목록]
+${existingNames.length?existingNames.join(", "):"(없음)"}
+
+[대화]
+${convo}`;
+  try{
+    const json=await callClaude({system:sys, messages:[{role:"user",content:"위 대화를 기록 양식 JSON으로 정리해줘."}],
+                                 max_tokens:4000, schema:recordsSchema()});
+    const data=JSON.parse(json);
+    const list=Array.isArray(data.people)?data.people:[];
+    if(!list.length){ addMsg("sys","정리할 사람을 못 찾았어요. 조금 더 이야기해 주세요.");
+      btn.textContent="✦ 이 대화로 기록 정리하기"; btn.disabled=false; return; }
+    btn.textContent="저장 중…";
+    let saved=0,merged=0,lastId=null;
+    for(const rec of list){
+      const flagged=(rec._maybeSameAs||"").trim(); delete rec._maybeSameAs;
+      let match = flagged ? people.find(p=>p.name && p.name.trim()===flagged) : null;
+      if(!match) match = findSimilarPerson(rec.name);
+      if(match){
+        const same=await askConfirm(
+          `'${rec.name||"이 사람"}' — 혹시 기존 기록 '${match.name}'과 같은 사람인가요?`,
+          "같은 사람 (정보 합치기)","다른 사람 (새로 추가)");
+        if(same){ mergeInto(match,rec); save(LS.people,people); saved++; merged++; lastId=match.id; continue; }
+      }
+      rec.id=uid(); rec.createdAt=Date.now(); people.push(rec); save(LS.people,people); saved++; lastId=rec.id;
+    }
+    const mt=merged?` (그중 ${merged}명은 기존 기록에 합침)`:"";
+    addMsg("sys",`✅ ${saved}명 기록을 저장했어요!${mt}`);
+    btn.textContent="✦ 이 대화로 기록 정리하기"; btn.disabled=false;
+    setTimeout(()=>{ closeSheet("chatSheet"); renderHome(); if(saved===1&&lastId) openDetail(lastId); },700);
+  }catch(e){
+    addMsg("sys","⚠️ 정리 실패: "+e.message);
+    btn.textContent="✦ 이 대화로 기록 정리하기"; btn.disabled=false;
+  }
+}
+
+/* 같은 사람인지 묻는 확인 다이얼로그 (Promise) */
+function askConfirm(msg,yes,no){
+  return new Promise(res=>{
+    document.getElementById("confirmMsg").textContent=msg;
+    const y=document.getElementById("confirmYes"),n=document.getElementById("confirmNo");
+    y.textContent=yes; n.textContent=no;
+    const sheet=document.getElementById("confirmSheet");
+    function done(v){ sheet.classList.remove("open"); y.onclick=null; n.onclick=null; res(v); }
+    y.onclick=()=>done(true); n.onclick=()=>done(false);
+    sheet.classList.add("open");
+  });
+}
+
+/* ============== 분석 ============== */
+async function runAnalysis(){
+  const imp=document.getElementById("anaInput").value.trim();
+  if(!apiKey){ alert("설정에서 API 키를 먼저 입력해주세요."); go("settings"); return; }
+  if(!imp){ alert("상대에 대한 느낌이나 정보를 입력해주세요."); return; }
+  const box=document.getElementById("anaResult");
+  box.innerHTML=`<div class="ana-card">지난 기록을 살펴보는 중… 🔮</div>`;
+  const past=people.map(p=>{
+    const o={}; FIELDS.forEach(([k,l])=>{ if(!isBlank(p[k])) o[l]=p[k]; }); return o;
+  });
+  const sys=`당신은 사용자의 연애 패턴을 잘 아는 따뜻한 분석가입니다.
+아래는 사용자의 지난 만남 기록입니다. 사용자가 이번에 새로 만날(또는 만난) 사람의 느낌을 적으면,
+지난 기록의 패턴(무엇에 끌리고, 무엇에 식는지)을 근거로 다음을 한국어로 분석합니다.
+1) 이 상대가 사용자에게 어떤 느낌일 수 있는지
+2) 잘 맞을 수 있는 점
+3) 주의하거나 미리 확인하면 좋을 점
+4) 다음 만남에서 자연스럽게 던져보면 좋을 질문 2~3개
+단정하지 말고 "~일 수 있다" 톤으로, 따뜻하고 구체적으로. 너무 길지 않게.
+
+[지난 기록]
+${JSON.stringify(past,null,1)}`;
+  try{
+    const out=await callClaude({system:sys, messages:[{role:"user",content:"이번 상대에 대한 느낌: "+imp}], max_tokens:1200});
+    box.innerHTML=`<div class="ana-card">${esc(out)}</div>`;
+  }catch(e){ box.innerHTML=`<div class="ana-card">⚠️ ${esc(e.message)}</div>`; }
+}
+
+/* ============== Claude API 호출 (브라우저 직접 호출) ============== */
+async function callClaude({system, messages, max_tokens=1000, schema=null}){
+  if(!apiKey) throw new Error("API 키가 없습니다. 설정에서 입력해주세요.");
+  const body={ model, max_tokens, system, messages };
+  if(schema){ body.output_config={ format:{ type:"json_schema", schema } }; }
+  const res=await fetch(API_URL,{
+    method:"POST",
+    headers:{
+      "content-type":"application/json",
+      "x-api-key":apiKey,
+      "anthropic-version":"2023-06-01",
+      "anthropic-dangerous-direct-browser-access":"true"
+    },
+    body:JSON.stringify(body)
+  });
+  if(!res.ok){
+    let msg="요청 실패 ("+res.status+")";
+    try{ const e=await res.json(); if(e.error?.message) msg=e.error.message; }catch(_){}
+    if(res.status===401) msg="API 키가 올바르지 않아요. 설정에서 확인해주세요.";
+    throw new Error(msg);
+  }
+  const data=await res.json();
+  const t=(data.content||[]).find(b=>b.type==="text");
+  return t ? t.text : "";
+}
+
+/* ============== 설정 저장 / 백업 ============== */
+function saveSettings(){
+  apiKey=document.getElementById("apiKey").value.trim();
+  localStorage.setItem(LS.key,apiKey);
+  localStorage.setItem(LS.model,model);
+  alert("저장됐어요!");
+}
+document.getElementById("modelSeg").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  model=b.dataset.m;
+  document.querySelectorAll("#modelSeg button").forEach(x=>x.classList.toggle("on",x===b));
+});
+function exportData(){
+  const blob=new Blob([JSON.stringify(people,null,2)],{type:"application/json"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob);
+  a.download="만남기록_백업.json"; a.click();
+}
+function importData(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  const r=new FileReader();
+  r.onload=()=>{ try{ const arr=JSON.parse(r.result);
+    if(Array.isArray(arr)){ people=arr; save(LS.people,people); renderHome(); alert("불러왔어요!"); }
+    else alert("형식이 맞지 않아요."); }catch(e){ alert("불러오기 실패: "+e.message); } };
+  r.readAsText(f);
+}
+
+/* ============== 초기화 ============== */
+document.getElementById("apiKey").value=apiKey;
+document.querySelectorAll("#modelSeg button").forEach(b=>b.classList.toggle("on",b.dataset.m===model));
+document.getElementById("chatInput").addEventListener("keydown",e=>{
+  if(e.key==="Enter" && !e.shiftKey){ e.preventDefault(); sendChat(); }
+});
+renderHome();
+</script>
+</body>
+</html>
